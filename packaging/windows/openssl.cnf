@@ -1,0 +1,6 @@
+# Portable development certificate configuration; no system trust store changes.
+[req]
+distinguished_name = subject
+prompt = no
+[subject]
+CN = localhost

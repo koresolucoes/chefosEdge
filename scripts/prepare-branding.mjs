@@ -1,0 +1,14 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(new URL('../.runtime/build-tools/package.json', import.meta.url));
+const { Resvg } = require('@resvg/resvg-js');
+const ico = (await import(new URL('../.runtime/build-tools/node_modules/png-to-ico/index.js', import.meta.url).href)).default;
+const directory = resolve('.runtime/branding');
+await mkdir(directory, { recursive: true });
+const input = await readFile(process.argv[2] ?? join(directory, 'chefos-symbol.svg'), 'utf8');
+const svg = input.replace(/<svg\s/, '<svg width="256" height="256" ');
+const render = new Resvg(svg, { fitTo: { mode: 'width', value: 256 } }).render();
+const image = join(directory, 'chefos-symbol.png'); await writeFile(image, render.asPng());
+await writeFile(join(directory, 'chefos.ico'), await ico(image));
+console.log('ChefOS icon generated from the supplied SVG');

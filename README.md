@@ -1,5 +1,9 @@
 # ChefOS Edge — piloto local
 
+Parte do ChefOS, uma plataforma de gestão de restaurantes. O Edge explora como manter os fluxos de atendimento, cozinha e caixa em execução local.
+
+[Case técnico e visão da arquitetura](https://github.com/koresolucoes/koresolucoes/blob/main/chefos.md) · [Site do produto](https://chefos.online)
+
 Piloto de **Edge principal**, reutilizando o Core e o Portal oficiais. PDV, KDS, ponto e caixa usam PostgreSQL local real. Não é uma interface fictícia nem um clone das regras de negócio.
 
 **Situação:** piloto local Windows, ainda não homologado para restaurante, LAN, Linux ou um dia contínuo offline. Os resultados de 103 testes e da revisão independente do piloto anterior são históricos e não aprovam automaticamente a versão atual. A última suíte completa registrada nas [especificações de evolução](.hermes/plans/2026-10-10_061602-edge-control-center-offline.md) mantém falhas e um teste cancelado. Instalador `.exe` gerado com o símbolo oficial ChefOS, launcher sem console e dados separados; distribuição Windows e vínculo de conta permanecem com gates pendentes.

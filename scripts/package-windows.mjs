@@ -12,7 +12,6 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const stage = join(root, '.runtime/packages/windows-x64');
 const output = join(root, 'release');
 const core = join(root, '.runtime/core');
-const commit = '7c580613fb3bdd0b486d2665d73e02ed4506a549';
 const run = promisify(execFile);
 async function command(file, parameters, cwd = root) {
   const result = await run(file, parameters, { cwd, windowsHide: true, timeout: 240_000, maxBuffer: 4 * 1024 * 1024 });
@@ -48,7 +47,7 @@ async function dependencies(directory) {
 }
 async function main() {
   if (process.platform !== 'win32' || process.arch !== 'x64' || process.versions.node !== '24.21.0') throw new Error('EDGE_WINDOWS_BUILD_PLATFORM_REQUIRED');
-  const { recordCoreSnapshot, verifyCoreSnapshot, coreSourceFiles } = await import('../dist/src/runtime/core-snapshot.js');
+  const { EDGE_CORE_REVISION: commit, recordCoreSnapshot, verifyCoreSnapshot, coreSourceFiles } = await import('../dist/src/runtime/core-snapshot.js');
   const { validateWindowsPayload } = await import('../dist/src/distribution/windows-payload.js');
   await mkdir(output, { recursive: true });
   if (args[0] !== '--finish') {
@@ -66,7 +65,6 @@ async function main() {
     for (const name of ['node.exe', 'LICENSE']) await copy(join(root, '.runtime/node', name), join(stage, '.runtime/node', name));
     for (const name of ['openssl.exe', 'libssl-3-x64.dll', 'libcrypto-3-x64.dll', 'openssl.cnf', 'LICENSE']) await copy(join(root, '.runtime/openssl', name), join(stage, '.runtime/openssl', name));
     for (const path of await coreSourceFiles(core)) await copy(join(core, path), join(stage, '.runtime/core', path));
-    await copy(join(core, 'package-lock.json'), join(stage, '.runtime/core/package-lock.json'));
     await recordCoreSnapshot(join(stage, '.runtime/core'), commit);
     await dependencies(stage); await dependencies(join(stage, '.runtime/core'));
     await access(join(stage, 'node_modules/@embedded-postgres/windows-x64/native/bin/postgres.exe'));
@@ -83,7 +81,7 @@ async function main() {
   const receipt = await validateWindowsPayload(stage);
   const iscc = join(root, '.runtime/build-tools/node_modules/innosetup-compiler/bin/ISCC.exe');
   await command(iscc, ['/Q', '/DStage=' + stage, '/DOutput=' + output, join(root, 'packaging/windows/installer.iss')]);
-  const installer = join(output, 'ChefOS-Edge-Setup-0.1.0-pilot.1-win-x64.exe');
+  const installer = join(output, 'ChefOS-Edge-Setup-0.1.0-pilot.2-win-x64.exe');
   const artifact = await readFile(installer);
   const report = { status: 'built-not-yet-installation-verified', signed: false, installer, installerBytes: artifact.length, sha256: createHash('sha256').update(artifact).digest('hex'), coreCommit: commit, payload: receipt };
   await writeFile(join(output, 'windows-build.json'), JSON.stringify(report, null, 2) + '\n');

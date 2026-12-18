@@ -1,6 +1,6 @@
 {
   "name": "chefos-edge",
-  "version": "0.1.0-pilot.1",
+  "version": "0.1.0-pilot.2",
   "private": true,
   "type": "module",
   "engines": {

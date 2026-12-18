@@ -3,10 +3,12 @@ import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { lstat, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+export const EDGE_CORE_REVISION = 'b1441210ad199cf2fa41823d4e4f7182395a75f8';
+
 interface Snapshot { schemaVersion: 1; commit: string; files: { path: string; sha256: string }[]; }
 const digest = (data: Buffer) => createHash('sha256').update(data).digest('hex');
 export async function coreSourceFiles(root: string): Promise<string[]> {
-  const files = ['package.json'];
+  const files = ['package-lock.json', 'package.json'];
   async function walk(relative: string): Promise<void> {
     const info = await lstat(join(root, relative));
     if (info.isSymbolicLink()) throw new Error('EDGE_CORE_SOURCE_LINK');
@@ -15,8 +17,10 @@ export async function coreSourceFiles(root: string): Promise<string[]> {
     else throw new Error('EDGE_CORE_SOURCE_INVALID');
   }
   if (!(await lstat(root)).isDirectory() || (await lstat(root)).isSymbolicLink()) throw new Error('EDGE_CORE_SOURCE_LINK');
-  const pkg = await lstat(join(root, 'package.json'));
-  if (!pkg.isFile() || pkg.isSymbolicLink()) throw new Error('EDGE_CORE_SOURCE_LINK');
+  for (const file of files) {
+    const info = await lstat(join(root, file));
+    if (!info.isFile() || info.isSymbolicLink()) throw new Error('EDGE_CORE_SOURCE_LINK');
+  }
   await walk('src'); await walk('database'); return files.sort();
 }
 /** Build-time record, not a signature or entitlement to redistribute the private Core. */

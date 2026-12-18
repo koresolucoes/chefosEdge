@@ -1,0 +1,23 @@
+[Unit]
+Description=ChefOS Edge pilot (synthetic data)
+After=local-fs.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=chefos-edge-pilot
+StateDirectoryMode=0700
+WorkingDirectory=/usr/lib/chefos-edge-pilot
+ExecStart=/usr/bin/node-24 --import tsx /usr/lib/chefos-edge-pilot/dist/src/server.js --data-dir=/var/lib/chefos-edge-pilot --db-port=55432 --port-base=4310 --database=chefos_edge_pilot
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

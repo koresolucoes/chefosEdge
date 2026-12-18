@@ -13,9 +13,10 @@ test('packaged Core validates its exact source snapshot without a Git installati
     await writeFile(join(root, 'src/app.ts'), 'export const app = 1;\n');
     await writeFile(join(root, 'database/bootstrap.sql'), 'SELECT 1;\n');
     await writeFile(join(root, 'package.json'), '{"private":true}');
+    await writeFile(join(root, 'package-lock.json'), '{"lockfileVersion":3}');
     await module.recordCoreSnapshot(root, commit);
     await module.verifyCoreSnapshot(root, commit);
-    await writeFile(join(root, 'src/app.ts'), 'export const app = 2;\n');
+    await writeFile(join(root, 'package-lock.json'), '{"lockfileVersion":3,"changed":true}');
     await assert.rejects(module.verifyCoreSnapshot(root, commit), /EDGE_CORE_SNAPSHOT_MISMATCH/);
   } finally { await rm(root, { recursive: true, force: true }); }
 });

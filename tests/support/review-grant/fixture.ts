@@ -10,7 +10,7 @@ import pg from 'pg';
 import { CompactEncrypt, SignJWT, exportJWK, generateKeyPair, importJWK } from 'jose';
 import { reserveAccountDirectory } from '../../../src/cloud/account.js';
 import { importAccountBundle, openAccountDatabase } from '../../../src/cloud/database.js';
-import { pilotCoreRoot } from '../../../src/runtime/pilot-database.js';
+import { loadNativePostgresBinaries, pilotCoreRoot } from '../../../src/runtime/pilot-database.js';
 import type { BootstrapRequest, EdgeSnapshot, EdgeTrust } from '../../../src/cloud/contracts.js';
 
 export const evidenceRoot = resolve('test-results/account-onboarding/fixes/grant');
@@ -84,7 +84,7 @@ export async function reviewFixture(label: string) {
   async function close() {
     for (const client of rawClients) await client.end();
     await database.stop();
-    const { pg_ctl } = await import('@embedded-postgres/windows-x64');
+    const { pg_ctl } = await loadNativePostgresBinaries();
     const exec = promisify(execFile);
     let stopped = false;
     try { await exec(pg_ctl, ['-D', join(directory, 'postgres'), 'status'], { windowsHide: true, timeout: 5000 }); }
@@ -103,7 +103,7 @@ export async function reviewFixture(label: string) {
   async function restart() {
     const previous = (await database.adminPool.query('SELECT pg_postmaster_start_time()::text AS started')).rows[0].started;
     await database.stop(); await freePort();
-    const { pg_ctl } = await import('@embedded-postgres/windows-x64');
+    const { pg_ctl } = await loadNativePostgresBinaries();
     let stopped = false;
     try { await promisify(execFile)(pg_ctl, ['-D', join(directory, 'postgres'), 'status'], { windowsHide: true, timeout: 5000 }); }
     catch (error) { stopped = (error as { code?: number }).code === 3; }

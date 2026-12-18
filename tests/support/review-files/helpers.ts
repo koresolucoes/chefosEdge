@@ -8,7 +8,7 @@ import { createServer } from 'node:net';
 export const exec = promisify(execFile);
 export const root = resolve('.');
 export const data = join(root, '.data');
-export const node = join(root, '.runtime/node/node.exe');
+export const node = process.platform === 'win32' ? join(root, '.runtime/node/node.exe') : process.execPath;
 export const evidence = join(root, 'test-results/account-onboarding/fixes/files');
 export async function fixture(prefix = 'edge-account-review-files-') {
   assert.ok(['edge-account-review-files-', 'review-cleanup-'].includes(prefix));

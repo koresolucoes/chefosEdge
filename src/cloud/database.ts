@@ -3,12 +3,11 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { openPilotDatabase, assertPilotDataDirectory, pilotCoreRoot } from '../runtime/pilot-database.js';
 import { pilotPoolDirectory, type PilotDatabase } from '../runtime/pilot-types.js';
-import { verifyCoreSnapshot } from '../runtime/core-snapshot.js';
+import { EDGE_CORE_REVISION, verifyCoreSnapshot } from '../runtime/core-snapshot.js';
 import { assertAccountPath, assertVerifiedBundle, type AccountDirectory } from './account.js';
 import { EdgeAccountError, type EdgeSnapshot } from './contracts.js';
 import { installOfflineGrantGuard } from './grant.js';
 
-const coreCommit = '7c580613fb3bdd0b486d2665d73e02ed4506a549';
 export interface AccountDatabaseOptions { account: AccountDirectory; port: number; databaseName: string; }
 export type AccountDatabase = PilotDatabase;
 export interface AccountStatus {
@@ -20,7 +19,7 @@ export interface AccountStatus {
 export async function openAccountDatabase(options: AccountDatabaseOptions): Promise<AccountDatabase> {
   assertAccountPath(options.account.dataDir);
   if (!/^chefos_edge_test_account(?:_[a-zA-Z0-9_-]+)?$/.test(options.databaseName) || !Number.isInteger(options.port) || options.port < 1024 || options.port > 65535) throw new EdgeAccountError('EDGE_DATABASE_TARGET_INVALID');
-  await verifyCoreSnapshot(pilotCoreRoot, coreCommit);
+  await verifyCoreSnapshot(pilotCoreRoot, EDGE_CORE_REVISION);
   const database = await openPilotDatabase({ dataDir: options.account.dataDir, port: options.port, databaseName: options.databaseName });
   try {
     await installAccountState(database.adminPool); await installOfflineGrantGuard(database.adminPool);

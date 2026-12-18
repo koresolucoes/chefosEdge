@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { loadNativePostgresBinaries } from '../src/runtime/pilot-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
@@ -10,7 +12,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import {fictionalIssuer} from './support/edge-account/envelopes.js';
 const run=promisify(execFile),root=resolve('.'),evidence=resolve('test-results/account-onboarding/fixes/final-authorized/lifecycle');
-const scratch='C:/Users/Kores/AppData/Local/hermes/profiles/chefos/cache/scratch';
 async function listening(port:number):Promise<boolean>{return new Promise(accept=>{const s=createConnection({host:'127.0.0.1',port});const done=(x:boolean)=>{s.destroy();accept(x);};s.setTimeout(250);s.once('connect',()=>done(true));s.once('error',()=>done(false));s.once('timeout',()=>done(false));});}
 async function until(check:()=>boolean|Promise<boolean>,timeout:number,code:string){const end=Date.now()+timeout;while(!await check()){if(Date.now()>=end)throw new Error(code);await delay(25);}}
 function alive(pid:number){try{process.kill(pid,0);return true;}catch(e:any){if(e.code==='ESRCH')return false;throw e;}}
@@ -22,10 +23,11 @@ for(const kind of ['pool','pgctl'] as const)for(const count of [1,2]){
     const directory=await mkdtemp(resolve('.data/edge-account-final-lifecycle-retry-'));
     const cluster=join(directory,'postgres');
     const trustPath=join(evidence,`trust-${kind}-${count}.json`);
+    await mkdir(evidence,{recursive:true});
     await writeFile(trustPath,JSON.stringify((await fictionalIssuer()).trust));
-    const binary=await import('@embedded-postgres/windows-x64');
+    const binary=await loadNativePostgresBinaries();
     const child=spawn(process.execPath,['--import','tsx','--import','./tests/support/review-final-lifecycle/retry-fault.mjs',resolve(process.env.EDGE_FINAL_CLI_VARIANT==='built'?'dist/src/server.js':'src/server.ts'),'--desktop','--data-dir='+directory,'--db-port=55602','--port-base=4860','--database=chefos_edge_test_account_final_lifecycle','--account-trust='+trustPath],{
-      cwd:root,stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,TEMP:scratch,TMP:scratch,TMPDIR:scratch,EDGE_FINAL_OWN_DIRECTORY:directory,EDGE_FINAL_FAULT_KIND:kind,EDGE_FINAL_FAULT_COUNT:String(count)},
+      cwd:root,stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,TEMP:tmpdir(),TMP:tmpdir(),TMPDIR:tmpdir(),EDGE_FINAL_OWN_DIRECTORY:directory,EDGE_FINAL_FAULT_KIND:kind,EDGE_FINAL_FAULT_COUNT:String(count)},
     });
     let output='',errors='',exit:{code:number|null;signal:NodeJS.Signals|null}|undefined;
     child.stdout.on('data',chunk=>output+=chunk.toString());child.stderr.on('data',chunk=>errors+=chunk.toString());

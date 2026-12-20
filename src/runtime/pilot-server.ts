@@ -1,4 +1,4 @@
-import { verifyCoreSnapshot } from './core-snapshot.js';
+import { EDGE_CORE_REVISION, verifyCoreSnapshot } from './core-snapshot.js';
 import { createServer } from 'node:https';
 import { mkdir, readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -13,7 +13,6 @@ import { startPortal, type PortalConfig } from '../portal/server.js';
 import { installSessionFence } from './session-fence.js';
 import { installAttendanceJournal, backfillAttendanceJournal, backupAttendanceJournal } from './attendance-journal.js';
 
-export const coreCommit = '7c580613fb3bdd0b486d2665d73e02ed4506a549';
 export interface PilotPorts { core: number; auth: number; management: number; operational: number; }
 export interface PilotServerOptions {
   dataDir?: string; dbPort?: number; databaseName?: string; ports?: PilotPorts;
@@ -26,7 +25,7 @@ export async function startPilotServer(options: PilotServerOptions = {}) {
   if (Object.keys(ports).length !== 4 || ['core', 'auth', 'management', 'operational'].some(name => {
     const value = ports[name as keyof PilotPorts]; return !Number.isInteger(value) || value < 1024 || value > 65535;
   }) || new Set(Object.values(ports)).size !== 4 || Object.values(ports).includes(options.dbPort ?? 55432)) throw new Error('EDGE_DISTINCT_LOCAL_PORTS_REQUIRED');
-  await verifyCoreSnapshot(pilotCoreRoot, coreCommit);
+  await verifyCoreSnapshot(pilotCoreRoot, EDGE_CORE_REVISION);
   const dataDir = resolve(options.dataDir ?? join(pilotProjectRoot, '.data'));
   const portalRoot = join(pilotProjectRoot, '.runtime/portal');
   await readFile(join(portalRoot, 'manifest.json'), 'utf8');

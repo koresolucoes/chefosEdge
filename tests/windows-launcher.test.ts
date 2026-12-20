@@ -416,7 +416,9 @@ async function stageRealRuntime(): Promise<string> {
   const realCore = resolve(root, '.runtime/core');
   const fixtureCore = resolve(stage, '.runtime/core');
   for (const directory of ['src', 'database']) await cp(resolve(realCore, directory), resolve(fixtureCore, directory), { recursive: true });
-  await copyFile(resolve(realCore, 'package.json'), resolve(fixtureCore, 'package.json'));
+  for (const name of ['package.json', 'package-lock.json']) {
+    await copyFile(resolve(realCore, name), resolve(fixtureCore, name));
+  }
   if (!await exists(resolve(fixtureCore, 'node_modules'))) await symlink(resolve(realCore, 'node_modules'), resolve(fixtureCore, 'node_modules'), 'junction');
   const { stdout } = await run('git', ['-C', realCore, 'rev-parse', 'HEAD'], { windowsHide: true, timeout: 10_000 });
   const commit = stdout.trim();

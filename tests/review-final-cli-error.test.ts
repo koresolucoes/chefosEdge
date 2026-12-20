@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { loadNativePostgresBinaries } from '../src/runtime/pilot-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFile,spawn} from 'node:child_process';
@@ -7,16 +9,16 @@ import {join,resolve} from 'node:path';
 import {createConnection} from 'node:net';
 import {setTimeout as delay} from 'node:timers/promises';
 import {fictionalIssuer} from './support/edge-account/envelopes.js';
-const run=promisify(execFile),evidence=resolve('test-results/account-onboarding/fixes/final-authorized/lifecycle'),scratch='C:/Users/Kores/AppData/Local/hermes/profiles/chefos/cache/scratch';
+const run=promisify(execFile),evidence=resolve('test-results/account-onboarding/fixes/final-authorized/lifecycle');
 async function until(f:()=>boolean|Promise<boolean>,ms:number,code:string){const end=Date.now()+ms;while(!await f()){if(Date.now()>=end)throw new Error(code);await delay(25);}}
 async function listening(port:number):Promise<boolean>{return new Promise(accept=>{const s=createConnection({host:'127.0.0.1',port});const done=(b:boolean)=>{s.destroy();accept(b);};s.setTimeout(250);s.once('connect',()=>done(true));s.once('error',()=>done(false));s.once('timeout',()=>done(false));});}
 test('native CLI: readiness error remains original when cleanup fails twice; supervisor can still stop real resources',{timeout:150000},async t=>{
   const ports=[55602,4870,4871,4872,4873,4874];for(const p of ports)assert.equal(await listening(p),false);
   await mkdir(resolve('.data'),{recursive:true});const directory=await mkdtemp(resolve('.data/edge-account-final-lifecycle-status-')),cluster=join(directory,'postgres');
-  const trustPath=join(evidence,'trust-status.json');await writeFile(trustPath,JSON.stringify((await fictionalIssuer()).trust));
+  const trustPath=join(evidence,'trust-status.json');await mkdir(evidence,{recursive:true});await writeFile(trustPath,JSON.stringify((await fictionalIssuer()).trust));
   const cli=process.env.EDGE_FINAL_CLI_VARIANT==='original'?join(evidence,'original-server.ts'):resolve(process.env.EDGE_FINAL_CLI_VARIANT==='built'?'dist/src/server.js':'src/server.ts');
-  const binary=await import('@embedded-postgres/windows-x64');
-  const child=spawn(process.execPath,['--experimental-test-module-mocks','--disable-warning=ExperimentalWarning','--import','tsx','--import','./tests/support/review-final-lifecycle/status-fault.mjs',cli,'--desktop','--data-dir='+directory,'--db-port=55602','--port-base=4870','--database=chefos_edge_test_account_final_status','--account-trust='+trustPath],{stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,TEMP:scratch,TMP:scratch,TMPDIR:scratch,EDGE_FINAL_FAULT_KIND:'pgctl',EDGE_FINAL_FAULT_COUNT:'2',EDGE_FINAL_OWN_DIRECTORY:directory}});
+  const binary=await loadNativePostgresBinaries();
+  const child=spawn(process.execPath,['--experimental-test-module-mocks','--disable-warning=ExperimentalWarning','--import','tsx','--import','./tests/support/review-final-lifecycle/status-fault.mjs',cli,'--desktop','--data-dir='+directory,'--db-port=55602','--port-base=4870','--database=chefos_edge_test_account_final_status','--account-trust='+trustPath],{stdio:['pipe','pipe','pipe'],windowsHide:true,env:{...process.env,TEMP:tmpdir(),TMP:tmpdir(),TMPDIR:tmpdir(),EDGE_FINAL_FAULT_KIND:'pgctl',EDGE_FINAL_FAULT_COUNT:'2',EDGE_FINAL_OWN_DIRECTORY:directory}});
   let output='',errors='',exit:number|null|undefined,primary:unknown,fallback=true;
   child.stdout.on('data',chunk=>output+=chunk.toString());child.stderr.on('data',chunk=>errors+=chunk.toString());for(const s of [child.stdin,child.stdout,child.stderr])s.on('error',()=>{});child.once('exit',code=>{exit=code;});
   async function running(){try{await run(binary.pg_ctl,['-D',cluster,'status'],{timeout:5000,windowsHide:true});return true;}catch(e:any){if(e.code===3)return false;throw e;}}

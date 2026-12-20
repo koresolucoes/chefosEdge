@@ -1,3 +1,4 @@
+import { loadNativePostgresBinaries } from '../../../src/runtime/pilot-database.js';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -7,7 +8,7 @@ import { freePort } from './fixture.js';
 
 // Never scan or stop other fixtures, pilots, ports, or a cluster reached through a link.
 const root = resolve('.data'), prefix = 'edge-account-review-grant-';
-const exec = promisify(execFile), { pg_ctl } = await import('@embedded-postgres/windows-x64');
+const exec = promisify(execFile), { pg_ctl } = await loadNativePostgresBinaries();
 const exists = (path: string) => lstat(path).then(() => true,error => { if(error.code==='ENOENT') return false; throw error; });
 let removed = 0, stopped = 0, uninitialized = 0;
 for (const entry of await readdir(root,{withFileTypes:true})) {

@@ -97,7 +97,7 @@ function validateSettings(settings: Settings, options: {port: number; databaseNa
   }
 }
 
-async function nativeBinaries(): Promise<{ initdb: string; postgres: string; pg_ctl: string }> {
+export async function loadNativePostgresBinaries(): Promise<{ initdb: string; postgres: string; pg_ctl: string }> {
   if (!['win32', 'linux'].includes(process.platform) || !['x64', 'arm64'].includes(process.arch)) throw new Error('NATIVE_POSTGRES_PLATFORM_UNSUPPORTED');
   const platform = (process.platform === 'win32' ? 'windows' : 'linux') + '-' + process.arch;
   return import('@embedded-postgres/' + platform);
@@ -157,7 +157,7 @@ export async function openPilotDatabase(options: PilotDatabaseOptions = {}): Pro
     throw new Error('LOCAL_PILOT_DATABASE_REQUIRED');
   }
   await assertPrivatePath(dataDir, { tree: true, allowMissing: true });
-  const binary = await nativeBinaries();
+  const binary = await loadNativePostgresBinaries();
   await mkdir(dataDir, { recursive: true, mode: 0o700 });
   await secureAccountDirectory(dataDir);
   const lockPath = join(dataDir, '.bootstrap.lock');
